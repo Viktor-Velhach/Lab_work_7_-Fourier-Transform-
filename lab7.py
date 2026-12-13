@@ -66,4 +66,16 @@ def main():
     print('ДПФ збігається з np.fft.fft:', dft_ok)
     print('ШПФ збігається з np.fft.fft:', fft_ok)
 
+    x_big = rng.normal(size=1024)
+    start = time.perf_counter()
+    for i in range(10):
+        dft_matrix(x_big)
+    t_dft = (time.perf_counter() - start) / 10 * 1000   #ms per one run
+
+    start = time.perf_counter()
+    for i in range(10):
+        fft_recursive(x_big)
+    t_fft = (time.perf_counter() - start) / 10 * 1000
+    print(f'ДПФ: {t_dft:.2f} мс, ШПФ: {t_fft:.2f} мс, ШПФ швидше в {t_dft/t_fft:.1f} разів')
+
 main()
