@@ -111,4 +111,46 @@ def main():
             break
     print('M_opt =', M_opt, '  RMSE =', round(rmse[M_opt-1], 4))
 
+    # ===== Модуль генерації графіків (Хід роботи, пункт 5) =====
+    fig = plt.figure(layout="constrained")
+    axes = fig.subplot_mosaic([["signal", "signal"],
+                               ["spectrum", "rmse"],
+                               ["spectrum", "hist"]])
+    fig.suptitle('Спектральний аналіз АМ-сигналу датчика переміщень (варіант 5)')
+
+    #Графік 1: осцилограма (виміри + відновлений сигнал при M1, M2 і M_opt)
+    ax = axes["signal"]
+    ax.scatter(t, x, s=8, color='gray', label='Виміри з шумом')
+    M1, M2 = 20, 24
+    ax.plot(t, idft_approx(X, M1), '--', color='red', label=f'M1 = {M1} (RMSE = {rmse[M1-1]:.2f} В)')
+    ax.plot(t, idft_approx(X, M2), '-.', color='orange', label=f'M2 = {M2} (RMSE = {rmse[M2-1]:.2f} В)')
+    ax.plot(t, idft_approx(X, M_opt), '-', color='blue', label=f'M_opt = {M_opt} (RMSE = {rmse[M_opt-1]:.2f} В)')
+    ax.set_title('Виміряний сигнал та апроксимація рядом Фур\'є')
+    ax.set_xlabel('Час t, с')
+    ax.set_ylabel('Напруга U, В')
+    ax.legend(loc='upper right', ncol=2, fontsize=8)
+
+    #Графік 2: амплітудний спектр (стовпчики, анотація піку, текстовий блок з верифікацією)
+    ax = axes["spectrum"]
+    fs = N / T
+    freqs = np.arange(N//2 + 1) * fs / N
+    amp = 2 / N * np.abs(X[:N//2 + 1])
+    amp[0] = np.abs(X[0]) / N   #DC and Nyquist are not doubled
+    amp[-1] = np.abs(X[N//2]) / N
+    ax.bar(freqs, amp, width=0.8, color='teal', label='Амплітуди')
+    k = np.argmax(amp)
+    ax.annotate(f'f = {freqs[k]:.0f} Гц\nA = {amp[k]:.2f} В', xy=(freqs[k], amp[k]),
+                xytext=(freqs[k] + 15, amp[k] * 0.9), arrowprops=dict(arrowstyle='->'))
+    ax.text(0.98, 0.98, f'Збіг ДПФ з np.fft.fft: {dft_ok}\nЗбіг ШПФ з np.fft.fft: {fft_ok}\n'
+            f'ДПФ: {t_dft:.1f} мс, ШПФ: {t_fft:.1f} мс\nПрискорення: {t_dft/t_fft:.1f}x',
+            transform=ax.transAxes, ha='right', va='top', fontsize=8,
+            bbox=dict(facecolor='white'))
+    ax.set_xlim(0, fs / 2)
+    ax.set_title('Амплітудний спектр')
+    ax.set_xlabel('Частота f, Гц')
+    ax.set_ylabel('Амплітуда A, В')
+    ax.legend(loc='center right')
+
+    plt.show()
+
 main()
