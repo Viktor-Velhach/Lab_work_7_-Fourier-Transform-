@@ -17,7 +17,6 @@ plt.rcParams["grid.alpha"] = 0.7
 # ===== Модуль реалізації ДПФ (пряме дискретне перетворення Фур'є) =====
 def dft_matrix(x: np.ndarray) -> np.ndarray:
     """Еталон векторизованого прямого ДПФ без циклів (через Broadcasting).
-    Ця функція вже була в шаблоні, я її не чіпав.
     Будує матрицю поворотних множників W (N x N) і множить її на сигнал."""
     N = x.size
     n = np.arange(N)
@@ -28,7 +27,6 @@ def dft_matrix(x: np.ndarray) -> np.ndarray:
 # ===== Модуль відновлення сигналу з використанням перших M гармонік (обернене ДПФ) =====
 def idft_approx(X: np.ndarray, M: int) -> np.ndarray:
     """Відновлення дійсного сигналу за першими M гармоніками.
-    (Хід роботи, пункт 2: ця функція дописана самостійно)
     Спочатку обнуляє всі гармоніки, крім перших M (і дзеркальних до них),
     потім робить обернене ДПФ і повертає тільки дійсну частину."""
     X_trunc = np.zeros_like(X, dtype=np.complex128)
@@ -44,7 +42,6 @@ def idft_approx(X: np.ndarray, M: int) -> np.ndarray:
 # ===== Модуль реалізації ШПФ (рекурсивний алгоритм Кулі — Тьюкі) =====
 def fft_recursive(x: np.ndarray) -> np.ndarray:
     """Рекурсивний алгоритм ШПФ (Кулі — Тьюкі) для N = 2^p.
-    (Хід роботи, пункт 3: ця функція дописана самостійно)
     Ділить сигнал на парні та непарні відліки, рахує ШПФ для кожної половини
     (рекурсивно) і склеює результат «метеликом»."""
     N = x.size
@@ -56,9 +53,7 @@ def fft_recursive(x: np.ndarray) -> np.ndarray:
     return np.concatenate([even + factor, even - factor])
 
 def main():
-    """Головна функція: тут по черзі виконуються всі пункти ходу роботи."""
-
-    # ===== Модуль генерації та збереження вимірів сигналу (Хід роботи, пункт 1) =====
+    # ===== Модуль генерації та збереження вимірів сигналу =====
     N = 256
     T = 1.0
     t = np.linspace(0, T, N, endpoint=False)
@@ -71,18 +66,18 @@ def main():
     print('Дані зчитались правильно:', np.allclose(data['x'], x))
     x = data['x']
 
-    # ===== Модуль застосування ДПФ та відновлення за гармоніками (Хід роботи, пункт 2) =====
+    # ===== Модуль застосування ДПФ та відновлення за гармоніками =====
     X = dft_matrix(x)
     #sanity check: at M = N//2 we keep all harmonics, so we must get x back
     print('Повне відновлення при M = N/2 збігається з x:', np.allclose(idft_approx(X, N//2), x))
 
-    # ===== Модуль перевірки ДПФ і ШПФ за еталоном np.fft.fft (Хід роботи, пункт 3) =====
+    # ===== Модуль перевірки ДПФ і ШПФ за еталоном np.fft.fft =====
     dft_ok = np.allclose(X, np.fft.fft(x))
     fft_ok = np.allclose(fft_recursive(x), np.fft.fft(x))
     print('ДПФ збігається з np.fft.fft:', dft_ok)
     print('ШПФ збігається з np.fft.fft:', fft_ok)
 
-    # ===== Модуль порівняння швидкодії ДПФ і ШПФ на N = 1024 (Хід роботи, пункт 3) =====
+    # ===== Модуль порівняння швидкодії ДПФ і ШПФ на N = 1024 =====
     x_big = rng.normal(size=1024)
     start = time.perf_counter()
     for i in range(10):
@@ -95,7 +90,7 @@ def main():
     t_fft = (time.perf_counter() - start) / 10 * 1000
     print(f'ДПФ: {t_dft:.2f} мс, ШПФ: {t_fft:.2f} мс, ШПФ швидше в {t_dft/t_fft:.1f} разів')
 
-    # ===== Модуль дослідження похибки апроксимації RMSE від кількості гармонік (Хід роботи, пункт 4) =====
+    # ===== Модуль дослідження похибки апроксимації RMSE від кількості гармонік =====
     rmse_max = 0.18
     M_list = list(range(1, N//2 + 1))
     rmse = []
@@ -111,7 +106,7 @@ def main():
             break
     print('M_opt =', M_opt, '  RMSE =', round(rmse[M_opt-1], 4))
 
-    # ===== Модуль генерації графіків (Хід роботи, пункт 5) =====
+    # ===== Модуль генерації графіків =====
     fig = plt.figure(layout="constrained")
     axes = fig.subplot_mosaic([["signal", "signal"],
                                ["spectrum", "rmse"],
@@ -151,6 +146,34 @@ def main():
     ax.set_ylabel('Амплітуда A, В')
     ax.legend(loc='center right')
 
+    #Графік 3: RMSE від кількості гармонік (лог. масштаб, поріг, точка M_opt)
+    ax = axes["rmse"]
+    ax.plot(M_list, rmse, label='RMSE(M)')
+    ax.axhline(rmse_max, color='red', linestyle='--', label=f'Поріг {rmse_max} В')
+    ax.annotate(f'M_opt = {M_opt}', xy=(M_opt, rmse[M_opt-1]),
+                xytext=(M_opt + 20, rmse[M_opt-1] * 5), arrowprops=dict(arrowstyle='->'))
+    ax.set_yscale('log')
+    ax.set_title('Похибка апроксимації від кількості гармонік')
+    ax.set_xlabel('Кількість гармонік M')
+    ax.set_ylabel('RMSE, В')
+    ax.legend(loc='lower left')
+
+    #Графік 4: гістограма залишків (чи схожа відкинута частина на білий шум)
+    ax = axes["hist"]
+    e = x - idft_approx(X, M_opt)
+    ax.hist(e, bins=18, density=True, color='skyblue', label='Залишки')
+    sd = e.std()
+    xs = np.linspace(e.min(), e.max(), 200)
+    #normal distribution formula, to check if what's left is just noise
+    ax.plot(xs, np.exp(-(xs - e.mean())**2 / (2*sd**2)) / (sd*np.sqrt(2*np.pi)),
+            color='red', label=f'N(0, {sd:.2f}²)')
+    ax.set_title(f'Залишки при M_opt = {M_opt}')
+    ax.set_xlabel('Залишок e, В')
+    ax.set_ylabel('Щільність')
+    ax.legend()
+
+    #зберігаємо рисунок до plt.show()
+    fig.savefig('fourier_analysis_report.png', dpi=300, bbox_inches='tight')
     plt.show()
 
 main()
